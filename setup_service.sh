@@ -52,7 +52,7 @@ if [[ ! -s "$ENV_FILE" ]] || ! grep -q '^GEMINI_API_KEY=.' "$ENV_FILE"; then
         read -r -s -p "Gemini API key (saved to $ENV_FILE): " api_key
         printf '\n'
     fi
-    if [[ ! "$api_key" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    if [[ ! "$api_key" =~ ^[A-Za-z0-9_.-]+$ ]]; then
         echo "The Gemini API key is empty or contains unsupported characters." >&2
         exit 1
     fi
@@ -76,3 +76,5 @@ systemctl enable --now "$SERVICE_NAME.service"
 
 echo "Installed and started $SERVICE_NAME.service."
 echo "Check logs with: journalctl -u $SERVICE_NAME.service -f"
+echo "To update the Gemini API key later, edit $ENV_FILE and run:"
+echo "  systemctl restart $SERVICE_NAME.service"

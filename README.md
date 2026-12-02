@@ -26,7 +26,9 @@ cd /home/m2/Downloads/quectel-pi-ai-assistant
 bash setup_service.sh
 ```
 
-To change the key later, update that `service.env` file and restart the service.
+To change the key later, edit `/home/m2/.config/quectel-pi-ai-assistant/service.env`
+and run `systemctl restart quectel-pi-ai-assistant`. The installer prints these
+instructions when setup completes.
 
 Check the service and its logs with:
 
