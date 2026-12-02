@@ -17,12 +17,16 @@ python app.py
 On the Quectel Pi, from an ADB root shell, run the setup script from the project
 directory. It creates the Python virtual environment, installs requirements,
 prompts for the Gemini API key, and installs/enables a systemd service that runs
-as `m2`:
+as `m2`. Enter the key at that hidden prompt during the first setup; it is saved
+with restricted permissions to `/home/m2/.config/quectel-pi-ai-assistant/service.env`
+(not in the project):
 
 ```bash
 cd /home/m2/Downloads/quectel-pi-ai-assistant
 bash setup_service.sh
 ```
+
+To change the key later, update that `service.env` file and restart the service.
 
 Check the service and its logs with:
 

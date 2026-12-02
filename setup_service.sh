@@ -49,7 +49,7 @@ install -d -o "$APP_USER" -g "$APP_GROUP" -m 700 "$CONFIG_DIR"
 if [[ ! -s "$ENV_FILE" ]] || ! grep -q '^GEMINI_API_KEY=.' "$ENV_FILE"; then
     api_key="${GEMINI_API_KEY:-}"
     if [[ -z "$api_key" ]]; then
-        read -r -s -p "Gemini API key: " api_key
+        read -r -s -p "Gemini API key (saved to $ENV_FILE): " api_key
         printf '\n'
     fi
     if [[ ! "$api_key" =~ ^[A-Za-z0-9_-]+$ ]]; then
