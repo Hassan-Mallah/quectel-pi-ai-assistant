@@ -1,0 +1,22 @@
+[Unit]
+Description=Quectel Pi AI Assistant
+Wants=network-online.target
+After=network-online.target sound.target user@@APP_UID@.service
+Requires=user@@APP_UID@.service
+
+[Service]
+Type=simple
+User=@APP_USER@
+WorkingDirectory=@APP_DIR@
+EnvironmentFile=@ENV_FILE@
+Environment=XDG_RUNTIME_DIR=/run/user/@APP_UID@
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/@APP_UID@/bus
+Environment=PULSE_SERVER=unix:/run/user/@APP_UID@/pulse/native
+ExecStart=/bin/bash @APP_DIR@/start.sh
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillSignal=SIGINT
+
+[Install]
+WantedBy=multi-user.target

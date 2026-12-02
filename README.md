@@ -12,6 +12,31 @@ export GEMINI_API_KEY="your-api-key"
 python app.py
 ```
 
+## Start automatically at boot
+
+On the Quectel Pi, from an ADB root shell, run the setup script from the project
+directory. It creates the Python virtual environment, installs requirements,
+prompts for the Gemini API key, and installs/enables a systemd service that runs
+as `m2`:
+
+```bash
+cd /home/m2/Downloads/quectel-pi-ai-assistant
+bash setup_service.sh
+```
+
+Check the service and its logs with:
+
+```bash
+systemctl status quectel-pi-ai-assistant
+journalctl -u quectel-pi-ai-assistant -f
+```
+
+Stop it or disable startup with:
+
+```bash
+systemctl disable --now quectel-pi-ai-assistant
+```
+
 ## Create a reminder
 
 Speak naturally, for example:
