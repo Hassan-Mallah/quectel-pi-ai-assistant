@@ -234,7 +234,10 @@ async def reminder_scheduler(
 async def run_session(stop_event: asyncio.Event):
     client = load_client()
     play_queue: asyncio.Queue[bytes] = asyncio.Queue(maxsize=100)
-    player_task = asyncio.create_task(speaker_player(play_queue, stop_event))
+    speaker_active = asyncio.Event()
+    player_task = asyncio.create_task(
+        speaker_player(play_queue, stop_event, speaker_active)
+    )
     reminder_store = ReminderStore()
     personal_store = TodoNotesStore(reminder_store.db_path)
     loop_tasks: list[asyncio.Task] = []
@@ -247,7 +250,9 @@ async def run_session(stop_event: asyncio.Event):
                 return
 
             loop_tasks = [
-                asyncio.create_task(mic_sender(session, stop_event)),
+                asyncio.create_task(
+                    mic_sender(session, stop_event, speaker_active)
+                ),
                 asyncio.create_task(
                     audio_receiver(
                         session,

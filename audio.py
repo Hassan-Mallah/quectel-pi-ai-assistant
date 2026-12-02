@@ -6,6 +6,8 @@ from google.genai import types
 
 
 CHUNK_SIZE = 3200
+SPEAKER_BYTES_PER_SECOND = 24000 * 1 * 2
+SPEAKER_TAIL_SECONDS = 0.25
 
 
 def pcm16_rms(pcm_bytes: bytes) -> float:
@@ -40,7 +42,9 @@ async def stop_process(proc: asyncio.subprocess.Process | None):
                 pass
 
 
-async def mic_sender(session, stop_event: asyncio.Event):
+async def mic_sender(
+    session, stop_event: asyncio.Event, speaker_active: asyncio.Event
+):
     """Stream microphone audio from -D default to Gemini Live with RMS logging."""
     arecord_cmd = [
         "arecord",
@@ -70,6 +74,7 @@ async def mic_sender(session, stop_event: asyncio.Event):
 
     try:
         while not stop_event.is_set():
+            speaker_was_active = speaker_active.is_set()
             try:
                 chunk = await asyncio.wait_for(proc.stdout.read(CHUNK_SIZE), timeout=0.5)
             except asyncio.TimeoutError:
@@ -78,6 +83,9 @@ async def mic_sender(session, stop_event: asyncio.Event):
             if not chunk:
                 print("[mic]: EOF reached (arecord exited)")
                 break
+
+            if speaker_was_active or speaker_active.is_set():
+                continue
 
             rms = pcm16_rms(chunk)
             if rms > max_rms:
@@ -111,7 +119,11 @@ async def mic_sender(session, stop_event: asyncio.Event):
                 pass
 
 
-async def speaker_player(play_queue: asyncio.Queue, stop_event: asyncio.Event):
+async def speaker_player(
+    play_queue: asyncio.Queue,
+    stop_event: asyncio.Event,
+    speaker_active: asyncio.Event,
+):
     """Play queued 24kHz PCM audio chunks through aplay -D default."""
     aplay_cmd = [
         "aplay",
@@ -135,18 +147,29 @@ async def speaker_player(play_queue: asyncio.Queue, stop_event: asyncio.Event):
 
     chunks_played = 0
     bytes_played = 0
+    playback_until = 0.0
+    loop = asyncio.get_running_loop()
 
     try:
         while not stop_event.is_set() or not play_queue.empty():
             try:
                 audio_data = await asyncio.wait_for(play_queue.get(), timeout=0.15)
             except asyncio.TimeoutError:
+                if (
+                    speaker_active.is_set()
+                    and loop.time() >= playback_until + SPEAKER_TAIL_SECONDS
+                ):
+                    speaker_active.clear()
                 continue
 
             try:
                 if proc.stdin and not proc.stdin.is_closing():
+                    speaker_active.set()
                     proc.stdin.write(audio_data)
                     await proc.stdin.drain()
+                    playback_until = max(playback_until, loop.time()) + (
+                        len(audio_data) / SPEAKER_BYTES_PER_SECOND
+                    )
                     chunks_played += 1
                     bytes_played += len(audio_data)
                     if chunks_played % 15 == 1:
@@ -176,3 +199,4 @@ async def speaker_player(play_queue: asyncio.Queue, stop_event: asyncio.Event):
             except Exception:
                 pass
         await stop_process(proc)
+        speaker_active.clear()
